@@ -1,0 +1,44 @@
+services:
+  store:
+    build:
+      context: .
+      dockerfile: src/Store/Dockerfile
+    volumes:
+      - artifacts:/data
+    networks:
+      - backend
+
+  analyze:
+    build:
+      context: .
+      dockerfile: src/Analyze/Dockerfile
+    environment:
+      StoreUrl: http://store:8080/
+    volumes:
+      - reports:/data
+    depends_on:
+      - store
+    networks:
+      - backend
+
+  gateway:
+    build:
+      context: .
+      dockerfile: src/Gateway/Dockerfile
+    environment:
+      StoreUrl: http://store:8080/
+      AnalyzeUrl: http://analyze:8080/
+    ports:
+      - "127.0.0.1:8080:8080"
+    depends_on:
+      - store
+      - analyze
+    networks:
+      - backend
+
+volumes:
+  artifacts:
+  reports:
+
+networks:
+  backend:

@@ -1,0 +1,146 @@
+{
+  "info": {
+    "name": "ВышBuild",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "variable": [
+    {
+      "key": "baseUrl",
+      "value": "http://localhost:8080"
+    },
+    {
+      "key": "assignmentId",
+      "value": "HW-3"
+    },
+    {
+      "key": "submissionId",
+      "value": ""
+    }
+  ],
+  "item": [
+    {
+      "name": "Состояние шлюза",
+      "request": {
+        "method": "GET",
+        "url": "{{baseUrl}}/health",
+        "description": "Проверка, что шлюз запущен."
+      }
+    },
+    {
+      "name": "Сдать корректный пример",
+      "request": {
+        "method": "POST",
+        "url": "{{baseUrl}}/submissions",
+        "description": "Выберите приложенный файл вручную в поле file. Ответ сохраняет submissionId для следующих запросов.",
+        "body": {
+          "mode": "formdata",
+          "formdata": [
+            {
+              "key": "student",
+              "value": "Мария Иванова",
+              "type": "text"
+            },
+            {
+              "key": "assignmentId",
+              "value": "{{assignmentId}}",
+              "type": "text"
+            },
+            {
+              "key": "file",
+              "type": "file",
+              "src": "examples/Valid.cs"
+            }
+          ]
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"Сдача обработана\", () => pm.response.to.have.status(201));",
+              "const report = pm.response.json();",
+              "if (report.submissionId) pm.collectionVariables.set('submissionId', report.submissionId);",
+              "pm.test(\"Результат эвристики\", () => pm.expect(report.success).to.eql(true));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Получить отчёт",
+      "request": {
+        "method": "GET",
+        "url": "{{baseUrl}}/reports/{{submissionId}}",
+        "description": "Запустите один из запросов сдачи для заполнения переменной submissionId."
+      }
+    },
+    {
+      "name": "Получить сводку по заданию",
+      "request": {
+        "method": "GET",
+        "url": "{{baseUrl}}/assignments/{{assignmentId}}/reports",
+        "description": "Список завершённых проверок и счётчики."
+      }
+    },
+    {
+      "name": "Повторить анализ",
+      "request": {
+        "method": "POST",
+        "url": "{{baseUrl}}/submissions/{{submissionId}}/analyze",
+        "description": "Для уже проверенной сдачи возвращает существующий отчёт."
+      }
+    },
+    {
+      "name": "Открыть HTML-сводку",
+      "request": {
+        "method": "GET",
+        "url": "{{baseUrl}}/?assignmentId={{assignmentId}}",
+        "description": "Таблица отчётов для преподавателя."
+      }
+    },
+    {
+      "name": "Сдать файл без C#-кода",
+      "request": {
+        "method": "POST",
+        "url": "{{baseUrl}}/submissions",
+        "description": "Выберите приложенный файл вручную в поле file. Ответ сохраняет submissionId для следующих запросов.",
+        "body": {
+          "mode": "formdata",
+          "formdata": [
+            {
+              "key": "student",
+              "value": "Мария Иванова",
+              "type": "text"
+            },
+            {
+              "key": "assignmentId",
+              "value": "{{assignmentId}}",
+              "type": "text"
+            },
+            {
+              "key": "file",
+              "type": "file",
+              "src": "examples/Invalid.cs"
+            }
+          ]
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"Сдача обработана\", () => pm.response.to.have.status(201));",
+              "const report = pm.response.json();",
+              "if (report.submissionId) pm.collectionVariables.set('submissionId', report.submissionId);",
+              "pm.test(\"Результат эвристики\", () => pm.expect(report.success).to.eql(false));"
+            ]
+          }
+        }
+      ]
+    }
+  ]
+}
